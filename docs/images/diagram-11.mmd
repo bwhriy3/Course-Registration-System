@@ -1,8 +1,0 @@
-sequenceDiagram
-    participant R as Registration Service
-    participant N as Notification Service
-
-    R->>N: POST /notify { userId, courseId, type }
-    N->>N: Log to console, append to in-memory list
-    N-->>R: 201 Created { notification }
-    Note over R,N: Even if the notification call fails,<br/>the registration itself is never rolled back (best-effort).

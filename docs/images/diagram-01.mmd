@@ -1,6 +1,0 @@
-flowchart TB
-    Student(["Student (User)"])
-    System["University Course Registration System\n(SOA)"]
-
-    Student -- "Registers / logs in / selects faculty-department / enrolls-unenrolls in courses" --> System
-    System -- "JWT, department-specific course list, registration/unregistration confirmation" --> Student
