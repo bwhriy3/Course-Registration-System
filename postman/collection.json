@@ -1,0 +1,322 @@
+{
+  "info": {
+    "name": "University Course Registration System",
+    "description": "SFWE415 Software Architecture semester project — REST API collection covering Auth, Course, Registration, and Notification services.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "auth_url", "value": "http://localhost:8011" },
+    { "key": "course_url", "value": "http://localhost:8012" },
+    { "key": "registration_url", "value": "http://localhost:8003" },
+    { "key": "notification_url", "value": "http://localhost:8004" },
+    { "key": "token", "value": "" },
+    { "key": "advisor_token", "value": "" },
+    { "key": "course_id", "value": "1" },
+    { "key": "student_user_id", "value": "1" },
+    { "key": "department", "value": "Software Engineering" },
+    { "key": "advisor_secret", "value": "change-me-advisor-secret" },
+    { "key": "admin_secret", "value": "change-me-admin-secret" }
+  ],
+  "item": [
+    {
+      "name": "Auth Service",
+      "item": [
+        {
+          "name": "Register (student)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{auth_url}}/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"jane.doe@final.edu.tr\",\n  \"password\": \"password123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login (student)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.access_token) { pm.collectionVariables.set('token', data.access_token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{auth_url}}/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"jane.doe@final.edu.tr\",\n  \"password\": \"password123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Register Advisor (secret-protected)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Advisor-Secret", "value": "{{advisor_secret}}" }
+            ],
+            "url": "{{auth_url}}/register-advisor",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"advisor.smith@final.edu.tr\",\n  \"password\": \"password123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login (advisor)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.access_token) { pm.collectionVariables.set('advisor_token', data.access_token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{auth_url}}/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"advisor.smith@final.edu.tr\",\n  \"password\": \"password123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Verify Token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{auth_url}}/verify-token",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{token}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Set Faculty/Department",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{auth_url}}/me/department",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"faculty\": \"Faculty of Engineering\",\n  \"department\": \"{{department}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Advisor: List My Students",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{advisor_token}}" }],
+            "url": "{{auth_url}}/advisor/students"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Course Service",
+      "item": [
+        {
+          "name": "List Courses",
+          "request": { "method": "GET", "url": "{{course_url}}/courses" }
+        },
+        {
+          "name": "List Courses by Department",
+          "request": {
+            "method": "GET",
+            "url": "{{course_url}}/courses?department={{department}}"
+          }
+        },
+        {
+          "name": "Get Course",
+          "request": { "method": "GET", "url": "{{course_url}}/courses/{{course_id}}" }
+        },
+        {
+          "name": "Create Course (admin-only)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Admin-Secret", "value": "{{admin_secret}}" }
+            ],
+            "url": "{{course_url}}/courses",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"SFWE415 - Software Architecture\",\n  \"description\": \"Software architectural designs, patterns, microservices.\",\n  \"faculty\": \"Faculty of Engineering\",\n  \"department\": \"Software Engineering\",\n  \"year\": 4,\n  \"is_elective\": 0,\n  \"capacity\": 30\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Course (admin-only)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Admin-Secret", "value": "{{admin_secret}}" }
+            ],
+            "url": "{{course_url}}/courses/{{course_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"SFWE415 - Software Architecture\",\n  \"description\": \"Updated description\",\n  \"capacity\": 40\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Course (admin-only)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "X-Admin-Secret", "value": "{{admin_secret}}" }],
+            "url": "{{course_url}}/courses/{{course_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Registration Service",
+      "item": [
+        {
+          "name": "Register for Course",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{registration_url}}/register-course",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"course_id\": {{course_id}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Unregister from Course",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{registration_url}}/unregister-course",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"course_id\": {{course_id}}\n}"
+            }
+          }
+        },
+        {
+          "name": "My Registrations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{registration_url}}/my-registrations"
+          }
+        },
+        {
+          "name": "Confirm My Course Selection (student locks it)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{registration_url}}/confirm-registration"
+          }
+        },
+        {
+          "name": "My Registration Status",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{registration_url}}/registration-lock"
+          }
+        },
+        {
+          "name": "Advisor: Student's Registrations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{advisor_token}}" }],
+            "url": "{{registration_url}}/registrations?user_id={{student_user_id}}"
+          }
+        },
+        {
+          "name": "Advisor: Student's Registration Status",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{advisor_token}}" }],
+            "url": "{{registration_url}}/registration-lock?user_id={{student_user_id}}"
+          }
+        },
+        {
+          "name": "Advisor: Approve Registration",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{advisor_token}}" }
+            ],
+            "url": "{{registration_url}}/advisor/approve-registration",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": {{student_user_id}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Advisor: Reject Registration",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{advisor_token}}" }
+            ],
+            "url": "{{registration_url}}/advisor/reject-registration",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": {{student_user_id}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Advisor: Reopen Registration (new term)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{advisor_token}}" }
+            ],
+            "url": "{{registration_url}}/advisor/reopen-registration",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": {{student_user_id}}\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notification Service",
+      "item": [
+        {
+          "name": "List Notifications",
+          "request": { "method": "GET", "url": "{{notification_url}}/notifications" }
+        }
+      ]
+    }
+  ]
+}

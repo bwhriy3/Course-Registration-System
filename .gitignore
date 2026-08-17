@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Environment files
+.env
+!.env.example
+
+# Databases
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Build artifacts
+dist/
+build/
+*.pyc
+__pycache__/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# Assignment PDF (not part of the source deliverable)
+*.pdf

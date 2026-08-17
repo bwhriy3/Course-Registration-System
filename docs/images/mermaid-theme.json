@@ -1,0 +1,44 @@
+{
+  "theme": "base",
+  "themeVariables": {
+    "primaryColor": "#eef2ff",
+    "primaryTextColor": "#1e1b4b",
+    "primaryBorderColor": "#6366f1",
+    "lineColor": "#6366f1",
+    "secondaryColor": "#f0fdfa",
+    "secondaryBorderColor": "#14b8a6",
+    "tertiaryColor": "#fff7ed",
+    "tertiaryBorderColor": "#f97316",
+    "actorBkg": "#eef2ff",
+    "actorBorder": "#6366f1",
+    "actorTextColor": "#1e1b4b",
+    "actorLineColor": "#6366f1",
+    "signalColor": "#334155",
+    "signalTextColor": "#1e293b",
+    "labelBoxBkgColor": "#f0fdfa",
+    "labelBoxBorderColor": "#14b8a6",
+    "labelTextColor": "#134e4a",
+    "loopTextColor": "#1e293b",
+    "noteBkgColor": "#fef9c3",
+    "noteBorderColor": "#eab308",
+    "noteTextColor": "#713f12",
+    "activationBkgColor": "#e0e7ff",
+    "activationBorderColor": "#6366f1",
+    "sequenceNumberColor": "#ffffff",
+    "fontFamily": "Segoe UI, Helvetica, Arial, sans-serif",
+    "fontSize": "15px"
+  },
+  "flowchart": {
+    "curve": "basis",
+    "padding": 20
+  },
+  "sequence": {
+    "actorMargin": 60,
+    "messageMargin": 40,
+    "boxMargin": 12,
+    "mirrorActors": false
+  },
+  "er": {
+    "layoutDirection": "TB"
+  }
+}
