@@ -72,7 +72,3 @@ Each service has its own test suite:
 - **course-service**, **notification-service**: `npm test` (Jest + Supertest)
 - **registration-service**: `go test ./...`
 - **frontend**: `npm test` (Vitest + React Testing Library)
-
-## Documentation
-
-The architecture document, sequence diagrams, measurement results, and Postman collection live in the `docs/` and `postman/` folders (delivered separately, not under version control).
