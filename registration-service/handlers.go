@@ -45,9 +45,6 @@ func extractBearerToken(r *http.Request) string {
 	return parts[1]
 }
 
-// registerCourse contains the actual capacity-check -> persist -> notify orchestration,
-// shared by the student self-service path and the advisor-override path. The advisor
-// path is exempt from the student's own registration lock (see registerCourseLocked).
 func (s *Server) registerCourse(userID, courseID int64) (*Registration, int, string) {
 	alreadyRegistered, err := RegistrationExists(s.DB, userID, courseID)
 	if err != nil {
@@ -86,10 +83,6 @@ func (s *Server) registerCourse(userID, courseID int64) (*Registration, int, str
 			return nil, http.StatusServiceUnavailable, "course service unavailable"
 		}
 		if prereqCourse == nil {
-			// Course Service validates prerequisite_code against an existing
-			// course on write, so this should not happen in practice. Fail
-			// open rather than block registration on a data-integrity issue
-			// that isn't the student's fault.
 			logger.Printf("prerequisite code %q for course %d does not resolve to a course; skipping check", *courseInfo.PrerequisiteCode, courseID)
 		} else {
 			met, err := RegistrationExists(s.DB, userID, prereqCourse.ID)
@@ -121,10 +114,6 @@ func (s *Server) registerCourse(userID, courseID int64) (*Registration, int, str
 		if _, unenrollErr := s.Clients.UnenrollFromCourse(courseID); unenrollErr != nil {
 			logger.Printf("compensating unenroll failed after insert error: %v", unenrollErr)
 		}
-		// Lost a check-then-act race against a concurrent request for the same
-		// (user, course) — the earlier RegistrationExists check passed for both,
-		// but only one INSERT can win. The loser isn't a server failure, it's
-		// the same "already registered" outcome the upfront check normally catches.
 		if IsUniqueConstraintError(err) {
 			return nil, http.StatusConflict, "already registered for this course"
 		}
@@ -139,11 +128,7 @@ func (s *Server) registerCourse(userID, courseID int64) (*Registration, int, str
 	return reg, http.StatusCreated, ""
 }
 
-// unregisterCourse mirrors registerCourse: shared orchestration for both the
-// student self-service path and the advisor-override path.
 func (s *Server) unregisterCourse(userID, courseID int64) (int, string) {
-	// Unenroll from Course Service first: if this fails, we abort before touching the
-	// registration row, so a retry is always possible and no seat is ever silently stuck.
 	if _, err := s.Clients.UnenrollFromCourse(courseID); err != nil {
 		logger.Printf("unenroll error: %v", err)
 		return http.StatusServiceUnavailable, "course service unavailable"
@@ -168,7 +153,6 @@ func (s *Server) unregisterCourse(userID, courseID int64) (int, string) {
 	return http.StatusOK, ""
 }
 
-// RegisterCourseHandler orchestrates: verify JWT -> check registration lock -> register.
 func (s *Server) RegisterCourseHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
@@ -222,7 +206,6 @@ func (s *Server) RegisterCourseHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, status, reg)
 }
 
-// UnregisterCourseHandler orchestrates: verify JWT -> check registration lock -> unregister.
 func (s *Server) UnregisterCourseHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost && r.Method != http.MethodDelete {
 		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
@@ -276,8 +259,6 @@ func (s *Server) UnregisterCourseHandler(w http.ResponseWriter, r *http.Request)
 	writeJSON(w, status, map[string]string{"detail": "unregistered"})
 }
 
-// ConfirmRegistrationHandler lets a student freeze their own course selection for
-// the current registration term. Once locked, only an advisor can add/remove courses.
 func (s *Server) ConfirmRegistrationHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
@@ -314,8 +295,6 @@ func (s *Server) ConfirmRegistrationHandler(w http.ResponseWriter, r *http.Reque
 	writeJSON(w, http.StatusOK, map[string]bool{"locked": true})
 }
 
-// RegistrationLockStatusHandler reports whether the calling student has already
-// confirmed (and thus locked) their course selection.
 func (s *Server) RegistrationLockStatusHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
@@ -339,8 +318,6 @@ func (s *Server) RegistrationLockStatusHandler(w http.ResponseWriter, r *http.Re
 	}
 
 	targetUserID := *verifyResp.UserID
-	// An advisor may look up a specific student's status via ?user_id=; a
-	// student can only ever see their own (the query param is ignored for them).
 	if verifyResp.Role == "advisor" {
 		if raw := r.URL.Query().Get("user_id"); raw != "" {
 			parsed, err := strconv.ParseInt(raw, 10, 64)
@@ -367,7 +344,6 @@ func (s *Server) RegistrationLockStatusHandler(w http.ResponseWriter, r *http.Re
 	writeJSON(w, http.StatusOK, map[string]interface{}{"locked": locked, "status": status})
 }
 
-// MyRegistrationsHandler returns the calling student's course registrations.
 func (s *Server) MyRegistrationsHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
@@ -401,8 +377,6 @@ func (s *Server) MyRegistrationsHandler(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusOK, regs)
 }
 
-// verifyAdvisor is a shared guard for the advisor-only endpoints below: it checks
-// the bearer token and that the caller holds the advisor role.
 func (s *Server) verifyAdvisor(r *http.Request) (int64, int, string) {
 	token := extractBearerToken(r)
 	if token == "" {
@@ -422,11 +396,6 @@ func (s *Server) verifyAdvisor(r *http.Request) (int64, int, string) {
 	return *verifyResp.UserID, 0, ""
 }
 
-// StudentRegistrationsHandler lets an authenticated advisor look up a specific
-// student's registrations. Which students belong to the advisor is enforced by
-// the caller (frontend only calls this for students returned by Auth Service's
-// /advisor/students) — this endpoint only requires the caller to hold an
-// advisor role, not the exact right advisor-student pairing.
 func (s *Server) StudentRegistrationsHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
@@ -458,17 +427,10 @@ type advisorDecisionRequest struct {
 	UserID int64 `json:"user_id"`
 }
 
-// AdvisorApproveRegistrationHandler lets an advisor approve a student's pending
-// confirmed course selection. Only applies to selections in "pending" status —
-// the student must have confirmed their own choices first.
 func (s *Server) AdvisorApproveRegistrationHandler(w http.ResponseWriter, r *http.Request) {
 	s.decideRegistration(w, r, true)
 }
 
-// AdvisorRejectRegistrationHandler lets an advisor reject a student's pending
-// confirmed course selection, unlocking it so the student can revise and
-// resubmit. In practice, the advisor only confirms this after the student has
-// come in and signed the registration form in person.
 func (s *Server) AdvisorRejectRegistrationHandler(w http.ResponseWriter, r *http.Request) {
 	s.decideRegistration(w, r, false)
 }
@@ -514,12 +476,6 @@ func (s *Server) decideRegistration(w http.ResponseWriter, r *http.Request, appr
 	writeJSON(w, http.StatusOK, map[string]string{"status": status})
 }
 
-// AdvisorReopenRegistrationHandler lets an advisor start a new registration
-// term for a student whose selection was previously approved: it clears the
-// lock so the student can edit their course list and confirm again (see
-// ReopenRegistration for why prior registrations aren't wiped). This is the
-// gap called out in the README/known-limitations — there was previously no
-// way to reset an approved lock without a fresh DB.
 func (s *Server) AdvisorReopenRegistrationHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
@@ -556,12 +512,6 @@ type advisorEditRequest struct {
 	CourseID int64 `json:"course_id"`
 }
 
-// requirePendingSelection is a shared guard for the advisor edit endpoints
-// below: an advisor may only add/remove a course while the student's
-// selection is awaiting review (status "pending"). Before submission
-// (status "none") the student is still freely editing their own list, and
-// after approval (status "approved") the selection is locked — reopening it
-// is a separate, explicit action (see AdvisorReopenRegistrationHandler).
 func requirePendingSelection(db *sql.DB, userID int64) (int, string) {
 	status, err := GetRegistrationStatus(db, userID)
 	if err != nil {
@@ -574,13 +524,6 @@ func requirePendingSelection(db *sql.DB, userID int64) (int, string) {
 	return 0, ""
 }
 
-// AdvisorAddRegistrationHandler lets an advisor add a course to a student's
-// selection while it is pending their review — e.g. the advisor notices a
-// required course is missing and adds it before approving. Only allowed
-// while status is "pending" (see requirePendingSelection); this is
-// intentionally narrower than full edit rights over any selection (see
-// architecture-document.md decision #17): the advisor still cannot touch a
-// selection the student hasn't submitted, or one already approved.
 func (s *Server) AdvisorAddRegistrationHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
@@ -611,9 +554,6 @@ func (s *Server) AdvisorAddRegistrationHandler(w http.ResponseWriter, r *http.Re
 	writeJSON(w, status, reg)
 }
 
-// AdvisorRemoveRegistrationHandler lets an advisor remove a course from a
-// student's selection while it is pending their review. See
-// AdvisorAddRegistrationHandler for the scope rationale.
 func (s *Server) AdvisorRemoveRegistrationHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost && r.Method != http.MethodDelete {
 		writeError(w, http.StatusMethodNotAllowed, "method not allowed")

@@ -54,8 +54,6 @@ app.add_middleware(
 
 @app.middleware("http")
 async def log_request_timing(request: Request, call_next):
-    """Logs "METHOD path -> status Nms" for every request, so latency can be
-    grepped/aggregated for measurement (see docs/measurements.md)."""
     start = time.perf_counter()
     response = await call_next(request)
     elapsed_ms = (time.perf_counter() - start) * 1000

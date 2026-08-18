@@ -11,12 +11,7 @@ function deptLabel(depts) {
   return depts.join(" / ");
 }
 
-// Mandatory (core) courses, deduplicated by course code across the three
-// engineering curricula. `year` = class year (1-4), derived from the PDF
-// curricula's semester number (sem 1-2 -> year 1, 3-4 -> year 2, etc).
-// `depts` lists which department(s) the course is a required course for.
 const CORE_COURSES = [
-  // Year 1
   { code: "MATH121", name: "Calculus-I", desc: "Differential and integral calculus with applications in geometry, physics, and engineering.", year: 1, depts: [SFWE, CMPE, AINE] , nameTr: "Kalkülüs-I"},
   { code: "MATH123", name: "Discrete Mathematics", desc: "Set theory, functions, relations, counting principles, propositional logic, Boolean algebra, graphs and trees.", year: 1, depts: [SFWE, CMPE, AINE] , nameTr: "Ayrık Matematik"},
   { code: "PHYS121", name: "Physics-I", desc: "Mechanics: motion, Newton's laws, work and energy, momentum, rotational kinematics.", year: 1, depts: [SFWE, CMPE, AINE] , nameTr: "Fizik-I"},
@@ -32,7 +27,6 @@ const CORE_COURSES = [
   { code: "TARH101", name: "Ataturk's Principles and History of Turkish Reforms-I", desc: "History of the Turkish Republic and Ataturk's reforms.", year: 1, depts: [SFWE, CMPE, AINE] , nameTr: "Atatürk İlkeleri ve İnkılap Tarihi-I"},
   { code: "TUOG102", name: "Turkish Language-II / Turkish as a Foreign Language-II", desc: "Turkish language fundamentals, continued.", year: 1, depts: [SFWE, CMPE, AINE], prereq: "TUOG101" , nameTr: "Türk Dili-II / Yabancılar için Türkçe-II"},
 
-  // Year 2
   { code: "ELEE211", name: "Digital Logic Design", desc: "Boolean algebra, logic gates, truth tables, Karnaugh maps, combinational circuit design.", year: 2, depts: [SFWE, CMPE, AINE] , nameTr: "Sayısal Mantık Tasarımı"},
   { code: "ELEE231", name: "Circuit Theory-I", desc: "Circuit fundamentals: Kirchhoff's laws, Thevenin/Norton theorems, RL/RC circuits.", year: 2, depts: [SFWE, CMPE] , nameTr: "Devre Teorisi-I"},
   { code: "CMPE215", name: "Algorithms and Data Structures", desc: "Stacks, queues, linked lists, trees; C/C++ implementations.", year: 2, depts: [SFWE, CMPE, AINE], prereq: "ENGR104" , nameTr: "Algoritmalar ve Veri Yapıları"},
@@ -47,7 +41,6 @@ const CORE_COURSES = [
   { code: "OHSA206", name: "Occupational Health and Safety", desc: "Workplace safety and health management principles.", year: 2, depts: [SFWE, CMPE, AINE] , nameTr: "İş Sağlığı ve Güvenliği"},
   { code: "AINE204", name: "Artificial Intelligence Tools", desc: "Programming languages, data structures, and tools for AI and data analytics.", year: 2, depts: [AINE] , nameTr: "Yapay Zeka Araçları"},
 
-  // Year 3
   { code: "CMPE321", name: "Microprocessors", desc: "Intel 80x86 architecture, assembly programming, I/O device programming.", year: 3, depts: [SFWE, CMPE, AINE] , nameTr: "Mikroişlemciler"},
   { code: "CMPE341", name: "Database Systems", desc: "Data modeling, normalization, SQL, entity-relationship diagrams.", year: 3, depts: [SFWE, CMPE, AINE] , nameTr: "Veritabanı Sistemleri"},
   { code: "SFWE343", name: "Software Analysis and Design", desc: "Software process models, UML, requirements, database design, risk analysis.", year: 3, depts: [SFWE, CMPE, AINE], prereq: "CMPE215" , nameTr: "Yazılım Analizi ve Tasarımı"},
@@ -62,7 +55,6 @@ const CORE_COURSES = [
   { code: "AINE332", name: "Deep Neural Networks", desc: "Perceptrons, backpropagation, regularization, convolutional networks.", year: 3, depts: [AINE], prereq: "AINE201" , nameTr: "Derin Sinir Ağları"},
   { code: "AINE334", name: "Knowledge Representation and Reasoning", desc: "Propositional/first-order logic, ontologies, forward/backward chaining.", year: 3, depts: [AINE] , nameTr: "Bilgi Gösterimi ve Muhakeme"},
 
-  // Year 4
   { code: "SFWE403", name: "Summer Training (Software Engineering)", desc: "30-day industry internship for Software Engineering students.", year: 4, depts: [SFWE] , nameTr: "Yaz Stajı (Yazılım Mühendisliği)"},
   { code: "CMPE403", name: "Summer Training (Computer Engineering)", desc: "30-day industry internship for Computer Engineering students.", year: 4, depts: [CMPE] , nameTr: "Yaz Stajı (Bilgisayar Mühendisliği)"},
   { code: "AINE403", name: "Summer Training (Artificial Intelligence Engineering)", desc: "40-day industry internship for AI Engineering students.", year: 4, depts: [AINE] , nameTr: "Yaz Stajı (Yapay Zeka Mühendisliği)"},
@@ -75,9 +67,6 @@ const CORE_COURSES = [
   { code: "SFWE411", name: "Software Validation and Testing", desc: "White box, black box, integration, regression, and acceptance testing.", year: 4, depts: [SFWE], prereq: "SFWE343" , nameTr: "Yazılım Doğrulama ve Test"},
 ];
 
-// Elective courses (Area/Faculty Elective). Not tied to a fixed year since they
-// can be opened in different terms — shown in a separate "Seçmeli Dersler"
-// section rather than grouped under a class year.
 const ELECTIVE_COURSES = [
   { code: "SFWE316", name: "Internet and Web Programming", desc: "HTML, CSS, JavaScript, Ajax, PHP, and SQL for web development.", depts: [SFWE, AINE] , nameTr: "İnternet ve Web Programlama"},
   { code: "SFWE434", name: "Cryptography", desc: "Symmetric/asymmetric cryptography, DES, AES, RSA.", depts: [SFWE] , nameTr: "Kriptografi"},

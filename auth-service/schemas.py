@@ -12,8 +12,6 @@ def validate_final_email(email: str) -> str:
 
 
 class UserCreate(BaseModel):
-    """Public self-registration — always creates a student. Role cannot be set here."""
-
     email: EmailStr
     password: str
 
@@ -24,8 +22,6 @@ class UserCreate(BaseModel):
 
 
 class AdvisorCreate(BaseModel):
-    """Advisor account creation — requires ADVISOR_CREATION_SECRET, not exposed publicly."""
-
     email: EmailStr
     password: str
 

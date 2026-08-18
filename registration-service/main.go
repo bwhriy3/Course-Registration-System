@@ -18,9 +18,6 @@ func withCORS(next http.Handler) http.Handler {
 	})
 }
 
-// statusRecorder wraps http.ResponseWriter to capture the status code, which
-// the standard library doesn't otherwise expose after WriteHeader is called —
-// needed so the timing middleware below can log it alongside latency.
 type statusRecorder struct {
 	http.ResponseWriter
 	status int
@@ -31,8 +28,6 @@ func (r *statusRecorder) WriteHeader(status int) {
 	r.ResponseWriter.WriteHeader(status)
 }
 
-// withTiming logs "METHOD path -> status Nms" for every request, so latency
-// can be grepped/aggregated for measurement (see docs/measurements.md).
 func withTiming(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()

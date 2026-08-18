@@ -149,8 +149,6 @@ export async function advisorReopenRegistration(token, userId) {
   return handle(res);
 }
 
-// Only valid while the student's selection is "pending" (see architecture-document.md
-// decision #17 and the AdvisorAddRegistrationHandler comment in registration-service).
 export async function advisorAddRegistration(token, userId, courseId) {
   const res = await fetch(`${REGISTRATION_URL}/advisor/add-registration`, {
     method: "POST",

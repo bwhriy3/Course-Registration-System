@@ -13,23 +13,6 @@ func InitDB(path string) (*sql.DB, error) {
 		return nil, err
 	}
 
-	// Go's database/sql pool opens multiple concurrent connections to the same
-	// SQLite file by default; SQLite allows only one writer at a time, so under
-	// concurrent register/unregister traffic those connections collided
-	// instantly with "database is locked" (SQLITE_BUSY) — measured at a 25%+
-	// error rate under a 15-VU k6 load test before this fix (see
-	// docs/measurements.md).
-	//
-	// WAL journal mode is persisted in the database file itself, so it applies
-	// to every connection once set. busy_timeout is NOT persisted — it's a
-	// per-connection setting — so setting it via a single db.Exec only
-	// protected whichever one connection happened to run it; every other
-	// pooled connection still defaulted to busy_timeout=0 and failed instantly.
-	// Pinning the pool to a single connection (SetMaxOpenConns(1)) is the
-	// standard fix for this class of problem: SQLite only supports one writer
-	// at a time anyway, so there is no correctness cost to serializing all
-	// access through one connection, and it guarantees the busy_timeout below
-	// actually applies to every query.
 	if _, err := db.Exec("PRAGMA journal_mode=WAL;"); err != nil {
 		return nil, err
 	}
@@ -58,8 +41,6 @@ func InitDB(path string) (*sql.DB, error) {
 		return nil, err
 	}
 
-	// Older databases created before the advisor approve/reject flow only have
-	// (user_id, locked_at); add the columns needed for status tracking.
 	cols, err := db.Query("PRAGMA table_info(registration_locks)")
 	if err != nil {
 		return nil, err
@@ -97,7 +78,6 @@ func InitDB(path string) (*sql.DB, error) {
 	return db, nil
 }
 
-// Registration statuses for the advisor approve/reject flow.
 const (
 	LockStatusPending  = "pending"
 	LockStatusApproved = "approved"
@@ -136,19 +116,6 @@ func CountRegistrationsForUser(db *sql.DB, userID int64) (int, error) {
 	return count, nil
 }
 
-// IsUniqueConstraintError reports whether err came from the
-// UNIQUE(user_id, course_id) constraint on `registrations`. This is the loser
-// of a check-then-act race: two concurrent register-course requests for the
-// same (user, course) can both pass the earlier RegistrationExists check
-// before either INSERTs — measured under k6 load (see docs/measurements.md).
-// The race can never produce a duplicate row (SQLite enforces the constraint
-// atomically), but without this check its rejection surfaced as an
-// unhandled 500 instead of the 409 a plain "you're already registered"
-// deserves. Matching on the driver's error string is pragmatic rather than
-// elegant — modernc.org/sqlite doesn't export a stable typed error for this in
-// the version pinned here — but the message format ("UNIQUE constraint
-// failed: ...") is SQLite's own C-level error text, not something an ORM or
-// driver version is likely to reword.
 func IsUniqueConstraintError(err error) bool {
 	return err != nil && strings.Contains(err.Error(), "UNIQUE constraint failed")
 }
@@ -195,10 +162,6 @@ func ListRegistrationsForUser(db *sql.DB, userID int64) ([]Registration, error) 
 	return regs, rows.Err()
 }
 
-// IsRegistrationLocked reports whether the student has confirmed their course
-// selection and it is awaiting or has received advisor approval, which freezes
-// self-register/self-unregister. A rejected selection is NOT locked — the
-// student can edit and resubmit it.
 func IsRegistrationLocked(db *sql.DB, userID int64) (bool, error) {
 	status, err := GetRegistrationStatus(db, userID)
 	if err != nil {
@@ -207,8 +170,6 @@ func IsRegistrationLocked(db *sql.DB, userID int64) (bool, error) {
 	return status == LockStatusPending || status == LockStatusApproved, nil
 }
 
-// GetRegistrationStatus returns "none" if the student has never confirmed a
-// selection, otherwise "pending", "approved", or "rejected".
 func GetRegistrationStatus(db *sql.DB, userID int64) (string, error) {
 	var status string
 	err := db.QueryRow("SELECT status FROM registration_locks WHERE user_id = ?", userID).Scan(&status)
@@ -221,8 +182,6 @@ func GetRegistrationStatus(db *sql.DB, userID int64) (string, error) {
 	return status, nil
 }
 
-// LockRegistration confirms (or re-confirms after a rejection) the student's
-// current course selection, putting it in "pending" state for advisor review.
 func LockRegistration(db *sql.DB, userID int64) error {
 	_, err := db.Exec(`
 		INSERT INTO registration_locks (user_id, status, locked_at, decided_at)
@@ -232,9 +191,6 @@ func LockRegistration(db *sql.DB, userID int64) error {
 	return err
 }
 
-// DecideRegistration lets an advisor approve or reject a pending selection.
-// It only applies when the current status is "pending", so an advisor can't
-// re-decide something the student hasn't (re-)submitted.
 func DecideRegistration(db *sql.DB, userID int64, approve bool) (bool, error) {
 	status := LockStatusRejected
 	if approve {
@@ -254,14 +210,6 @@ func DecideRegistration(db *sql.DB, userID int64, approve bool) (bool, error) {
 	return rows > 0, nil
 }
 
-// ReopenRegistration lets an advisor start a new registration term for a
-// student whose selection was previously approved: it clears the lock
-// entirely (back to "none"), so the student can edit their existing course
-// list and confirm again. It deliberately does NOT touch the `registrations`
-// rows themselves — the student's prior enrollments carry over as a starting
-// point rather than being wiped, and they self-service unregister/register
-// from there like normal, bounded by the same max-18 cap. Only applies to an
-// "approved" lock; there's nothing useful to "reopen" for pending/rejected/none.
 func ReopenRegistration(db *sql.DB, userID int64) (bool, error) {
 	res, err := db.Exec(
 		"DELETE FROM registration_locks WHERE user_id = ? AND status = ?",

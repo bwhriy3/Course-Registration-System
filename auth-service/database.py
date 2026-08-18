@@ -11,11 +11,6 @@ engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 Base = declarative_base()
 
 
-# SQLAlchemy's default pool opens multiple concurrent connections to the same
-# SQLite file; SQLite allows only one writer at a time. Registration Service
-# hit exactly this as "database is locked" (SQLITE_BUSY) under concurrent
-# write load (see docs/measurements.md) — applying the same fix here
-# preemptively rather than waiting to reproduce it against this service too.
 @event.listens_for(engine, "connect")
 def _set_sqlite_pragmas(dbapi_connection, connection_record):
     cursor = dbapi_connection.cursor()

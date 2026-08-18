@@ -17,8 +17,6 @@ import AdvisorDashboard from "./AdvisorDashboard";
 
 const FINAL_EMAIL_PATTERN = /^[a-zA-Z]+\.[a-zA-Z]+@final\.edu\.tr$/;
 
-// Course descriptions are English-only (see architecture-document.md); only
-// the name is translated, and only when a Turkish value was actually seeded.
 function courseName(course, lang) {
   return lang === "tr" && course.name_tr ? course.name_tr : course.name;
 }
@@ -54,9 +52,6 @@ export default function App() {
 
   const MAX_COURSES = 18;
 
-  // Students only see courses that belong to their own department. Courses
-  // shared across departments (e.g. Calculus, Physics) are tagged with every
-  // department that requires them, so they still show up here.
   async function refreshCourses() {
     const [courseList, myRegs, lockStatus] = await Promise.all([
       fetchCourses(department),
@@ -83,12 +78,10 @@ export default function App() {
     }
   }, [token, department, role]);
 
-  // Clear any leftover banner whenever the visible screen changes.
   useEffect(() => {
     setMessage("");
   }, [token, department]);
 
-  // Auto-dismiss the banner after a few seconds so it doesn't linger.
   useEffect(() => {
     if (!message) return;
     const timer = setTimeout(() => setMessage(""), 4000);

@@ -32,7 +32,6 @@ type verifyTokenResponse struct {
 	Role   string  `json:"role"`
 }
 
-// VerifyToken asks Auth Service to validate a JWT.
 func (c *Clients) VerifyToken(token string) (*verifyTokenResponse, error) {
 	body, _ := json.Marshal(map[string]string{"token": token})
 	req, err := http.NewRequest(http.MethodPost, c.AuthServiceURL+"/verify-token", bytes.NewReader(body))
@@ -67,7 +66,6 @@ type course struct {
 	PrerequisiteCode *string `json:"prerequisite_code"`
 }
 
-// GetCourse fetches course details from Course Service.
 func (c *Clients) GetCourse(courseID int64) (*course, int, error) {
 	url := fmt.Sprintf("%s/courses/%d", c.CourseServiceURL, courseID)
 	resp, err := c.HTTP.Get(url)
@@ -90,9 +88,6 @@ func (c *Clients) GetCourse(courseID int64) (*course, int, error) {
 	return &result, resp.StatusCode, nil
 }
 
-// GetCourseByCode resolves a course code (e.g. a prerequisite's code) to its
-// full course row via Course Service's exact-match `?code=` filter. Returns
-// (nil, nil) if no course has that code.
 func (c *Clients) GetCourseByCode(code string) (*course, error) {
 	url := fmt.Sprintf("%s/courses?code=%s", c.CourseServiceURL, code)
 	resp, err := c.HTTP.Get(url)
@@ -115,7 +110,6 @@ func (c *Clients) GetCourseByCode(code string) (*course, error) {
 	return &results[0], nil
 }
 
-// EnrollInCourse tells Course Service to atomically increment enrolled_count.
 func (c *Clients) EnrollInCourse(courseID int64) (int, error) {
 	url := fmt.Sprintf("%s/courses/%d/enroll", c.CourseServiceURL, courseID)
 	req, err := http.NewRequest(http.MethodPost, url, nil)
@@ -131,7 +125,6 @@ func (c *Clients) EnrollInCourse(courseID int64) (int, error) {
 	return resp.StatusCode, nil
 }
 
-// UnenrollFromCourse tells Course Service to decrement enrolled_count.
 func (c *Clients) UnenrollFromCourse(courseID int64) (int, error) {
 	url := fmt.Sprintf("%s/courses/%d/unenroll", c.CourseServiceURL, courseID)
 	req, err := http.NewRequest(http.MethodPost, url, nil)
@@ -147,7 +140,6 @@ func (c *Clients) UnenrollFromCourse(courseID int64) (int, error) {
 	return resp.StatusCode, nil
 }
 
-// NotifyRegistration fires a best-effort notification; failure here should not fail the registration.
 func (c *Clients) NotifyRegistration(userID, courseID int64) error {
 	payload := map[string]interface{}{
 		"user_id":   userID,

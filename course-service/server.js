@@ -10,7 +10,6 @@ const PORT = process.env.PORT || 8002;
 const INTERNAL_SECRET = process.env.COURSE_SERVICE_INTERNAL_SECRET || "change-me-internal-secret";
 const ADMIN_SECRET = process.env.COURSE_SERVICE_ADMIN_SECRET || "change-me-admin-secret";
 
-// Only Registration Service should be able to mutate enrollment counts directly.
 function requireInternalSecret(req, res, next) {
   if (req.get("X-Internal-Secret") !== INTERNAL_SECRET) {
     return res.status(403).json({ detail: "Forbidden" });
@@ -18,11 +17,6 @@ function requireInternalSecret(req, res, next) {
   next();
 }
 
-// There's no admin role/UI in this system yet — course catalog management is a
-// one-off seeding/curriculum-update task, not a student- or advisor-facing
-// feature, so a shared secret (mirroring the internal-secret pattern above) is
-// enough to keep the write endpoints from being wide open to anyone who finds
-// the URL, without building out a whole admin auth flow for it.
 function requireAdminSecret(req, res, next) {
   if (req.get("X-Admin-Secret") !== ADMIN_SECRET) {
     return res.status(403).json({ detail: "Forbidden" });
@@ -33,8 +27,6 @@ function requireAdminSecret(req, res, next) {
 app.use(cors());
 app.use(express.json());
 
-// Request-level timing: logged as structured "METHOD path -> status Nms" so it
-// can be grepped/aggregated for latency measurement (see docs/measurements.md).
 app.use((req, res, next) => {
   const start = process.hrtime.bigint();
   res.on("finish", () => {
@@ -48,13 +40,6 @@ app.get("/health", (req, res) => {
   res.json({ status: "ok", service: "course-service" });
 });
 
-// List courses, optionally filtered. `department` is stored as a joined
-// string (e.g. "Software Engineering / Computer Engineering") for courses
-// shared across departments, so it matches on substring rather than exact
-// equality. `code` is an exact match (used internally by Registration
-// Service to resolve a prerequisite code to a course row). `search` matches
-// a free-text term against code, name, and description. `year` and
-// `is_elective` are exact matches for narrowing the catalog view.
 app.get("/courses", (req, res) => {
   const { department, code, search, year, is_elective } = req.query;
 
@@ -88,7 +73,6 @@ app.get("/courses", (req, res) => {
   res.json(courses);
 });
 
-// Get single course
 app.get("/courses/:id", (req, res) => {
   const course = db.prepare("SELECT * FROM courses WHERE id = ?").get(req.params.id);
   if (!course) {
@@ -97,7 +81,6 @@ app.get("/courses/:id", (req, res) => {
   res.json(course);
 });
 
-// Create course (admin-only — see requireAdminSecret)
 app.post("/courses", requireAdminSecret, (req, res) => {
   const { name, description, capacity, faculty, department, code, year, is_elective, prerequisite_code } = req.body;
   if (!name || typeof capacity !== "number") {
@@ -128,7 +111,6 @@ app.post("/courses", requireAdminSecret, (req, res) => {
   res.status(201).json(course);
 });
 
-// Update course (admin-only — see requireAdminSecret)
 app.put("/courses/:id", requireAdminSecret, (req, res) => {
   const existing = db.prepare("SELECT * FROM courses WHERE id = ?").get(req.params.id);
   if (!existing) {
@@ -164,7 +146,6 @@ app.put("/courses/:id", requireAdminSecret, (req, res) => {
   res.json(updated);
 });
 
-// Delete course (admin-only — see requireAdminSecret)
 app.delete("/courses/:id", requireAdminSecret, (req, res) => {
   const existing = db.prepare("SELECT * FROM courses WHERE id = ?").get(req.params.id);
   if (!existing) {
@@ -174,7 +155,6 @@ app.delete("/courses/:id", requireAdminSecret, (req, res) => {
   res.status(204).send();
 });
 
-// Internal: increment enrolled_count if capacity allows (used by Registration Service)
 app.post("/courses/:id/enroll", requireInternalSecret, (req, res) => {
   const course = db.prepare("SELECT * FROM courses WHERE id = ?").get(req.params.id);
   if (!course) {
@@ -189,7 +169,6 @@ app.post("/courses/:id/enroll", requireInternalSecret, (req, res) => {
   res.json(updated);
 });
 
-// Internal: decrement enrolled_count, never below 0 (used by Registration Service)
 app.post("/courses/:id/unenroll", requireInternalSecret, (req, res) => {
   const course = db.prepare("SELECT * FROM courses WHERE id = ?").get(req.params.id);
   if (!course) {
@@ -207,9 +186,6 @@ app.use((err, req, res, next) => {
   res.status(500).json({ detail: "Internal server error" });
 });
 
-// Only bind a port when run directly (`node server.js` / the Docker CMD) —
-// tests `require("./server")` to get the Express app and drive it with
-// supertest instead, so it must not also try to listen.
 if (require.main === module) {
   app.listen(PORT, () => {
     logger.info(`Course service listening on port ${PORT}`);

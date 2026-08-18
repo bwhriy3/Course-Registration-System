@@ -10,9 +10,7 @@ import {
   advisorAddRegistration,
   advisorRemoveRegistration,
 } from "./api";
-// Pending selections need advisor action, so they float to the top; a rejected
-// selection is next-most actionable (the student may resubmit soon), then
-// students with nothing confirmed yet, then already-approved ones.
+
 const STATUS_SORT_RANK = { pending: 0, rejected: 1, none: 2, approved: 3 };
 
 function statusLabelFor(status, t) {
@@ -24,8 +22,6 @@ function statusLabelFor(status, t) {
   }[status];
 }
 
-// Course descriptions are English-only; only the name is translated, and
-// only when a Turkish value was actually seeded (see App.jsx's courseName).
 function courseName(course, lang) {
   return lang === "tr" && course.name_tr ? course.name_tr : course.name;
 }

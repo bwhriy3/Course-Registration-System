@@ -12,8 +12,6 @@ function log(level, ...args) {
   console.log(`${new Date().toISOString()} [notification-service] ${level}`, ...args);
 }
 
-// Request-level timing: logged as "METHOD path -> status Nms" for latency
-// measurement (see docs/measurements.md).
 app.use((req, res, next) => {
   const start = process.hrtime.bigint();
   res.on("finish", () => {
@@ -27,7 +25,6 @@ app.get("/health", (req, res) => {
   res.json({ status: "ok", service: "notification-service" });
 });
 
-// In-memory log of notifications, useful for demoing/inspecting during the presentation
 const notifications = [];
 
 app.post("/notify", (req, res) => {
@@ -57,8 +54,6 @@ app.use((err, req, res, next) => {
   res.status(500).json({ detail: "Internal server error" });
 });
 
-// Only bind a port when run directly — tests require("./server") to get the
-// Express app and drive it with supertest instead.
 if (require.main === module) {
   app.listen(PORT, () => {
     log("INFO", `Notification service listening on port ${PORT}`);

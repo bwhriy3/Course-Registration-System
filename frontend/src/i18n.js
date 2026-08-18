@@ -215,12 +215,6 @@ export const translations = {
   },
 };
 
-// Courses shared by multiple departments (e.g. Calculus-I) store all of them
-// joined as "Software Engineering / Computer Engineering / ...". Showing that
-// full list on every course card is noisy, so when the viewer has a specific
-// department in context (their own, or the student being reviewed), show only
-// that one. Falls back to the raw joined list for courses outside that context
-// (e.g. a major-specific elective shown to a student from another department).
 export function departmentBadgeLabel(course, currentDepartment, t) {
   const deptList = (course.department || "").split(" / ").map((d) => d.trim());
   const target = deptList.includes(currentDepartment) ? currentDepartment : null;
@@ -242,18 +236,12 @@ export const DEPARTMENTS = [
   { value: "Artificial Intelligence Engineering", key: "deptAI" },
 ];
 
-// The top-level "University Common" node (shared/common courses across all
-// faculties) — shown above the honeycomb, same as the real LMS. Not backed by
-// real course data yet.
 export const UNIVERSITY_COMMON = {
   value: "University Common",
   key: "facUniversityCommon",
   available: false,
 };
 
-// Mirrors the university's real faculty/school directory. Only Engineering has
-// department data and course offerings wired up; the rest are shown for a faithful
-// selection screen but are not yet backed by real registration data.
 export const FACULTIES = [
   [
     { value: "Faculty of Economics and Administrative Sciences", key: "facIIB", available: false },

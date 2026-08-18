@@ -26,8 +26,6 @@ if (!existingColumns.includes("faculty")) {
 if (!existingColumns.includes("department")) {
   db.exec("ALTER TABLE courses ADD COLUMN department TEXT");
 }
-// year: 1-4 for mandatory courses grouped by class year; NULL for electives,
-// which aren't tied to a fixed year since they can open in different terms.
 if (!existingColumns.includes("year")) {
   db.exec("ALTER TABLE courses ADD COLUMN year INTEGER");
 }
@@ -37,15 +35,9 @@ if (!existingColumns.includes("is_elective")) {
 if (!existingColumns.includes("code")) {
   db.exec("ALTER TABLE courses ADD COLUMN code TEXT");
 }
-// Prerequisite, referenced by course code (not id) so seed data can be
-// authored declaratively without a two-pass insert to resolve ids first.
-// NULL means the course has no prerequisite.
 if (!existingColumns.includes("prerequisite_code")) {
   db.exec("ALTER TABLE courses ADD COLUMN prerequisite_code TEXT");
 }
-// Turkish course name (name only — descriptions stay English-only). NULL
-// for rows created before this column existed; the frontend falls back to
-// `name` in that case.
 if (!existingColumns.includes("name_tr")) {
   db.exec("ALTER TABLE courses ADD COLUMN name_tr TEXT");
 }
